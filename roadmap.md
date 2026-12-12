@@ -1,0 +1,3 @@
+- [x] Establish the PantauSembako visual system and page metadata.
+- [x] Build a responsive price dashboard with search, location, trends, and comparison.
+- [x] Verify desktop and mobile interactions and run the existing routing tests.
