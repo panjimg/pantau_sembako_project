@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 import { categoryFilters, priceFilters, sortOptions } from "@/lib/commodity-filter";
-import { commodities, locations, trendRanges } from "@/lib/market-data";
+import { commodities, trendRanges } from "@/lib/market-data";
+import { getRegionById } from "@/lib/regions";
 
 const commodityIds = commodities.map((commodity) => commodity.id);
 
 export const dashboardDefaults = {
   komoditas: "beras-medium",
-  wilayah: locations[0],
+  wilayah: "nasional",
   rentang: "30 hari",
   filter: "Semua",
   q: "",
@@ -21,7 +22,11 @@ export const dashboardSearchSchema = z.object({
     .refine((id) => commodityIds.includes(id))
     .optional()
     .catch(undefined),
-  wilayah: z.enum(locations).optional().catch(undefined),
+  wilayah: z
+    .string()
+    .refine((id) => Boolean(getRegionById(id)))
+    .optional()
+    .catch(undefined),
   rentang: z.enum(trendRanges).optional().catch(undefined),
   filter: z.enum(priceFilters).optional().catch(undefined),
   q: z.string().optional().catch(undefined),

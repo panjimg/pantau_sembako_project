@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 
 import { CompareDialog } from "@/components/dashboard/CompareDialog";
 import { DashboardFooter } from "@/components/dashboard/DashboardFooter";
@@ -7,14 +8,18 @@ import { DashboardIntro } from "@/components/dashboard/DashboardIntro";
 import { Header } from "@/components/dashboard/Header";
 import { MoversPanel } from "@/components/dashboard/MoversPanel";
 import { PriceTable } from "@/components/dashboard/PriceTable";
+import { ProvinceRankings } from "@/components/dashboard/ProvinceRankings";
 import { ShoppingCalculator } from "@/components/dashboard/ShoppingCalculator";
 import { SummaryCards } from "@/components/dashboard/SummaryCards";
 import { TrendChart } from "@/components/dashboard/TrendChart";
+import { useRecentRegions } from "@/hooks/use-recent-regions";
 import {
   dashboardDefaults,
   dashboardSearchSchema,
   type DashboardSearch,
 } from "@/lib/dashboard-search";
+import { requestNearestProvince } from "@/lib/geolocation";
+import { getGeolocationMessage } from "@/lib/geolocation-messages";
 import { commodities } from "@/lib/market-data";
 
 export const Route = createFileRoute("/")({
@@ -42,6 +47,8 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
   const navigate = useNavigate({ from: "/" });
   const search = Route.useSearch();
   const location = search.wilayah ?? dashboardDefaults.wilayah;
@@ -52,6 +59,7 @@ function Index() {
   const sort = search.urutkan ?? dashboardDefaults.urutkan;
   const category = search.kategori ?? dashboardDefaults.kategori;
   const selectedCommodity = commodities.find((item) => item.id === selectedId) ?? commodities[0];
+  const { recentIds, addRecentRegion } = useRecentRegions();
 
   function updateSearch(key: keyof DashboardSearch, value: string) {
     const nextValue = value === dashboardDefaults[key] ? undefined : value;
@@ -61,19 +69,50 @@ function Index() {
     });
   }
 
+  function handleLocationChange(regionId: string) {
+    addRecentRegion(regionId);
+    setLocationMessage(null);
+    updateSearch("wilayah", regionId);
+  }
+
+  async function handleUseMyLocation() {
+    setIsLocating(true);
+    try {
+      const result = await requestNearestProvince();
+      const message = getGeolocationMessage(result);
+      setLocationMessage(message);
+      if (result.ok) {
+        addRecentRegion(result.region.id);
+        updateSearch("wilayah", result.region.id);
+        toast.success(message);
+      } else {
+        toast.error(message);
+      }
+    } finally {
+      setIsLocating(false);
+    }
+  }
+
   if (!selectedCommodity) return null;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Header
         location={location}
-        onLocationChange={(value) => updateSearch("wilayah", value)}
+        onLocationChange={handleLocationChange}
         onCompare={() => setIsCompareOpen(true)}
+        recentIds={recentIds}
+        onUseMyLocation={() => void handleUseMyLocation()}
+        isLocating={isLocating}
       />
       <main id="atas" className="mx-auto max-w-7xl px-4 pb-14 pt-7 sm:px-6 sm:pt-10 lg:px-8">
         <DashboardIntro
           location={location}
-          onLocationChange={(value) => updateSearch("wilayah", value)}
+          onLocationChange={handleLocationChange}
+          recentIds={recentIds}
+          onUseMyLocation={() => void handleUseMyLocation()}
+          isLocating={isLocating}
+          locationMessage={locationMessage}
         />
         <SummaryCards location={location} />
         <section
@@ -88,6 +127,11 @@ function Index() {
           />
           <MoversPanel location={location} onSelect={(value) => updateSearch("komoditas", value)} />
         </section>
+        <ProvinceRankings
+          commodity={selectedCommodity}
+          selectedLocation={location}
+          onSelectRegion={handleLocationChange}
+        />
         <PriceTable
           location={location}
           selectedId={selectedId}
@@ -111,6 +155,7 @@ function Index() {
         commodity={selectedCommodity}
         location={location}
         range={range}
+        recentIds={recentIds}
       />
     </div>
   );

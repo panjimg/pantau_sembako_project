@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, MapPin } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { RegionCombobox } from "@/components/dashboard/RegionCombobox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,19 +21,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatPrice } from "@/lib/format";
-import {
-  getPriceForLocation,
-  getTrendSeries,
-  locations,
-  type Commodity,
-  type TrendRange,
-} from "@/lib/market-data";
+import { getTrendSeries, type Commodity, type TrendRange } from "@/lib/market-data";
+import { getRegionPriceRanking } from "@/lib/region-prices";
+import { getRegionName } from "@/lib/regions";
 
-const chartColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"];
-const nationalAverage = "Rata-rata Nasional";
+const chartColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"];
+const defaultComparisonPool = ["nasional", "dki-jakarta", "jawa-barat", "papua"];
 
 function getDefaultComparisonLocations(location: string) {
-  return [location, ...locations.filter((city) => city !== location)].slice(0, 3);
+  return [location, ...defaultComparisonPool.filter((id) => id !== location)].slice(0, 3);
 }
 
 export function CompareDialog({
@@ -41,37 +38,40 @@ export function CompareDialog({
   commodity,
   location,
   range,
+  recentIds = [],
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   commodity: Commodity;
   location: string;
   range: TrendRange;
+  recentIds?: string[];
 }) {
   const [comparisonLocations, setComparisonLocations] = useState(() =>
     getDefaultComparisonLocations(location),
   );
+
   const rankedLocations = useMemo(
-    () =>
-      locations
-        .map((city) => ({ city, price: getPriceForLocation(commodity.price, city) }))
-        .sort((left, right) => left.price - right.price),
-    [commodity],
+    () => getRegionPriceRanking(commodity, comparisonLocations),
+    [commodity, comparisonLocations],
   );
-  const nationalPrice = getPriceForLocation(commodity.price, nationalAverage);
+
   const comparisonSeries = useMemo(
     () =>
-      comparisonLocations.map((city, index) => ({
-        city,
+      comparisonLocations.map((regionId, index) => ({
+        regionId,
+        name: getRegionName(regionId),
         key: `region${index}`,
         color: chartColors[index] ?? chartColors[0] ?? "currentColor",
       })),
     [comparisonLocations],
   );
+
   const trends = useMemo(
-    () => comparisonLocations.map((city) => getTrendSeries(commodity, range, city)),
+    () => comparisonLocations.map((regionId) => getTrendSeries(commodity, range, regionId)),
     [comparisonLocations, commodity, range],
   );
+
   const chartData = useMemo(() => {
     const firstTrend = trends[0] ?? [];
     return firstTrend.map((point, index) => {
@@ -88,13 +88,13 @@ export function CompareDialog({
     if (open) setComparisonLocations(getDefaultComparisonLocations(location));
   }, [location, open]);
 
-  function toggleComparison(city: string) {
+  function toggleComparison(regionId: string) {
     setComparisonLocations((current) => {
-      if (current.includes(city)) {
-        return current.length > 1 ? current.filter((entry) => entry !== city) : current;
+      if (current.includes(regionId)) {
+        return current.length > 1 ? current.filter((entry) => entry !== regionId) : current;
       }
-      if (current.length >= 3) return current;
-      return [...current, city];
+      if (current.length >= 4) return current;
+      return [...current, regionId];
     });
   }
 
@@ -109,9 +109,60 @@ export function CompareDialog({
             <Badge variant="secondary">Pratinjau data</Badge>
           </div>
           <DialogDescription>
-            {commodity.name} · per {commodity.unit}. Data masih berupa ilustrasi.
+            {commodity.name} · per {commodity.unit}. Pilih hingga 4 wilayah untuk dibandingkan.
           </DialogDescription>
         </DialogHeader>
+
+        <section aria-labelledby="compare-region-picker-title" className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 id="compare-region-picker-title" className="text-sm font-semibold">
+                Wilayah yang dibandingkan ({comparisonLocations.length}/4)
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Tambah atau hapus wilayah melalui pencarian di bawah.
+              </p>
+            </div>
+            <RegionCombobox
+              selectedValues={comparisonLocations}
+              onToggleValue={toggleComparison}
+              maxSelected={4}
+              recentIds={recentIds}
+              ariaLabel="Pilih wilayah untuk dibandingkan"
+              triggerLabel={`Pilih wilayah (${comparisonLocations.length}/4)`}
+              className="w-full sm:w-[250px]"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {comparisonSeries.map((series) => (
+              <Badge
+                key={series.regionId}
+                variant="secondary"
+                className="gap-1.5 py-1 pl-2.5 pr-1.5 text-xs font-medium"
+              >
+                <span
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: series.color }}
+                  aria-hidden="true"
+                />
+                {series.name}
+                {comparisonLocations.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-4 rounded-full p-0 hover:bg-transparent"
+                    aria-label={`Hapus ${series.name} dari perbandingan`}
+                    onClick={() => toggleComparison(series.regionId)}
+                  >
+                    <X className="size-3" aria-hidden="true" />
+                  </Button>
+                )}
+              </Badge>
+            ))}
+          </div>
+        </section>
 
         <section aria-labelledby="region-ranking-title">
           <h3 id="region-ranking-title" className="text-sm font-semibold">
@@ -139,23 +190,28 @@ export function CompareDialog({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {rankedLocations.map(({ city, price }, index) => {
-                  const difference = ((price - nationalPrice) / nationalPrice) * 100;
+                {rankedLocations.map(({ region, price, differenceFromNational }, index) => {
                   const rankLabel =
-                    index === 0
-                      ? "Termurah"
-                      : index === rankedLocations.length - 1
-                        ? "Termahal"
-                        : null;
+                    rankedLocations.length >= 2
+                      ? index === 0
+                        ? "Termurah"
+                        : index === rankedLocations.length - 1
+                          ? "Termahal"
+                          : null
+                      : null;
 
                   return (
-                    <tr key={city}>
+                    <tr key={region.id}>
                       <td className="px-4 py-3 tabular-nums">{index + 1}</td>
                       <th scope="row" className="px-4 py-3 text-left font-medium">
                         <span className="inline-flex flex-wrap items-center gap-2">
                           <MapPin className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                          {city}
-                          {rankLabel && <Badge variant="outline">{rankLabel}</Badge>}
+                          {region.nama}
+                          {rankLabel && (
+                            <Badge variant={rankLabel === "Termurah" ? "secondary" : "outline"}>
+                              {rankLabel}
+                            </Badge>
+                          )}
                         </span>
                       </th>
                       <td className="px-4 py-3 text-right font-semibold tabular-nums">
@@ -163,8 +219,11 @@ export function CompareDialog({
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         <span className="font-semibold">
-                          {difference > 0 ? "+" : ""}
-                          {difference.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%
+                          {differenceFromNational > 0 ? "+" : ""}
+                          {differenceFromNational.toLocaleString("id-ID", {
+                            maximumFractionDigits: 1,
+                          })}
+                          %
                         </span>
                         <span className="ml-1 text-xs text-muted-foreground">
                           vs rata-rata nasional
@@ -184,33 +243,14 @@ export function CompareDialog({
               Tren harga per wilayah · {range}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Garis menunjukkan harga per {commodity.unit}; pilih 1–3 wilayah untuk dibandingkan.
+              Garis menunjukkan harga per {commodity.unit} untuk {comparisonLocations.length}{" "}
+              wilayah terpilih.
             </p>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {locations.map((city) => {
-              const isSelected = comparisonLocations.includes(city);
-
-              return (
-                <Button
-                  key={city}
-                  type="button"
-                  variant={isSelected ? "default" : "outline"}
-                  size="sm"
-                  aria-pressed={isSelected}
-                  disabled={!isSelected && comparisonLocations.length >= 3}
-                  onClick={() => toggleComparison(city)}
-                >
-                  {isSelected && <Check aria-hidden="true" />}
-                  {city}
-                </Button>
-              );
-            })}
           </div>
           <div
             className="mt-3 h-64 w-full"
             role="img"
-            aria-label={`Grafik garis harga ${commodity.name} untuk ${comparisonLocations.join(", ")} selama ${range}`}
+            aria-label={`Grafik garis harga ${commodity.name} untuk ${comparisonSeries.map((s) => s.name).join(", ")} selama ${range}`}
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
@@ -244,7 +284,7 @@ export function CompareDialog({
                     key={series.key}
                     type="monotone"
                     dataKey={series.key}
-                    name={series.city}
+                    name={series.name}
                     stroke={series.color}
                     strokeWidth={2.5}
                     dot={false}
@@ -254,7 +294,7 @@ export function CompareDialog({
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <ul className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Legenda grafik wilayah">
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2" aria-label="Legenda grafik wilayah">
             {comparisonSeries.map((series) => (
               <li key={series.key} className="inline-flex items-center gap-2 text-xs">
                 <span
@@ -262,7 +302,7 @@ export function CompareDialog({
                   style={{ backgroundColor: series.color }}
                   aria-hidden="true"
                 />
-                {series.city}
+                {series.name}
               </li>
             ))}
           </ul>

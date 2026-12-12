@@ -15,6 +15,7 @@ import {
 import { useShoppingList } from "@/hooks/use-shopping-list";
 import { formatPrice } from "@/lib/format";
 import { commodities } from "@/lib/market-data";
+import { getRegionName } from "@/lib/regions";
 import { calculateShoppingTotals, type ShoppingListItem } from "@/lib/shopping-calculator";
 
 export function ShoppingCalculator({ location }: { location: string }) {
@@ -143,7 +144,7 @@ export function ShoppingCalculator({ location }: { location: string }) {
         <div className="space-y-4">
           <div className="rounded-md border border-border p-4" aria-live="polite">
             <p className="text-xs font-medium text-muted-foreground">
-              Estimasi total di {location}
+              Estimasi total di {getRegionName(location)}
             </p>
             <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
               {isLoaded ? formatPrice(totals.currentTotal) : "Memuat..."}
@@ -164,7 +165,7 @@ export function ShoppingCalculator({ location }: { location: string }) {
                     key={entry.location}
                     className="flex items-center justify-between gap-4 py-2 text-sm"
                   >
-                    <span className="text-muted-foreground">{entry.location}</span>
+                    <span className="text-muted-foreground">{entry.name}</span>
                     <span className="font-semibold tabular-nums">{formatPrice(entry.total)}</span>
                   </li>
                 ))}

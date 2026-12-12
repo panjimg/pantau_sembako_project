@@ -15,13 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChangeBadge } from "@/components/dashboard/ChangeBadge";
 import { formatPrice } from "@/lib/format";
-import {
-  getPriceForLocation,
-  getTrendSeries,
-  type Commodity,
-  type TrendRange,
-  trendRanges,
-} from "@/lib/market-data";
+import { getTrendSeries, type Commodity, type TrendRange, trendRanges } from "@/lib/market-data";
+import { getCommodityPriceForRegion } from "@/lib/region-prices";
+import { getRegionName } from "@/lib/regions";
 import { toast } from "sonner";
 
 export function TrendChart({
@@ -39,7 +35,7 @@ export function TrendChart({
     () => getTrendSeries(commodity, range, location),
     [commodity, location, range],
   );
-  const currentPrice = getPriceForLocation(commodity.price, location);
+  const currentPrice = getCommodityPriceForRegion(commodity, location);
   const average = Math.round(trend.reduce((total, point) => total + point.price, 0) / trend.length);
   const low = Math.min(...trend.map((point) => point.price));
   const high = Math.max(...trend.map((point) => point.price));
@@ -71,7 +67,7 @@ export function TrendChart({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-lg font-bold">Tren harga</h2>
             <Badge variant="secondary" className="font-medium">
-              {location}
+              {getRegionName(location)}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">

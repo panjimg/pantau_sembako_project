@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { commodities, getPriceForLocation } from "@/lib/market-data";
+import { commodities } from "@/lib/market-data";
+import { getCommodityPriceForRegion } from "@/lib/region-prices";
 import { calculateShoppingTotals } from "@/lib/shopping-calculator";
 
 describe("shopping calculator", () => {
@@ -8,13 +9,13 @@ describe("shopping calculator", () => {
     const commodity = commodities.find((item) => item.id === "beras-medium");
     if (!commodity) throw new Error("Expected fixture commodity to exist");
 
-    const totals = calculateShoppingTotals([{ commodityId: commodity.id, quantity: 2 }], "Bandung");
-    const unitPrice = getPriceForLocation(commodity.price, "Bandung");
+    const totals = calculateShoppingTotals([{ commodityId: commodity.id, quantity: 2 }], "bandung");
+    const unitPrice = getCommodityPriceForRegion(commodity, "bandung");
 
     expect(totals.currentTotal).toBe(unitPrice * 2);
-    expect(
-      totals.locationTotals.find((entry) => entry.location === "Rata-rata Nasional")?.total,
-    ).toBe(commodity.price * 2);
+    expect(totals.locationTotals.find((entry) => entry.location === "nasional")?.total).toBe(
+      commodity.price * 2,
+    );
     expect(totals.projectedTotal).toBe(
       unitPrice * 2 * Math.pow(1 + commodity.weeklyChange / 100, 4),
     );
@@ -26,7 +27,7 @@ describe("shopping calculator", () => {
         { commodityId: "not-a-commodity", quantity: 1 },
         { commodityId: "beras-medium", quantity: 0 },
       ],
-      "Bandung",
+      "bandung",
     );
 
     expect(totals.lineItems).toEqual([]);

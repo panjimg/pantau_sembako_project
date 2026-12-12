@@ -1,7 +1,8 @@
 import { CircleHelp, TrendingUp } from "lucide-react";
 
 import { ChangeBadge } from "@/components/dashboard/ChangeBadge";
-import { commodities, getDailyChangeExtremes, getPriceForLocation } from "@/lib/market-data";
+import { commodities, getDailyChangeExtremes } from "@/lib/market-data";
+import { getCommodityPriceForRegion } from "@/lib/region-prices";
 import { formatPrice } from "@/lib/format";
 
 export function MoversPanel({
@@ -42,7 +43,7 @@ export function MoversPanel({
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{item.name}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                {formatPrice(getPriceForLocation(item.price, location))} / {item.unit}
+                {formatPrice(getCommodityPriceForRegion(item, location))} / {item.unit}
               </span>
             </span>
             <ChangeBadge value={item.dailyChange} />

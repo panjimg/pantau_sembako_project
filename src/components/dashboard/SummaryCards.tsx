@@ -1,7 +1,8 @@
 import { ShoppingBasket } from "lucide-react";
 
 import { ChangeBadge } from "@/components/dashboard/ChangeBadge";
-import { commodities, getDailyChangeExtremes, getPriceForLocation } from "@/lib/market-data";
+import { commodities, getDailyChangeExtremes } from "@/lib/market-data";
+import { getCommodityPriceForRegion } from "@/lib/region-prices";
 import { formatPrice } from "@/lib/format";
 
 export function SummaryCards({ location }: { location: string }) {
@@ -54,7 +55,7 @@ function SummaryCard({
         <p className="text-xs font-semibold uppercase text-muted-foreground">{label}</p>
         <p className="mt-2 truncate text-sm font-semibold">{commodity.name}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {formatPrice(getPriceForLocation(commodity.price, location))} / {commodity.unit}
+          {formatPrice(getCommodityPriceForRegion(commodity, location))} / {commodity.unit}
         </p>
       </div>
       <ChangeBadge value={commodity.dailyChange} />

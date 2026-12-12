@@ -5,11 +5,17 @@ import { ChangeBadge } from "@/components/dashboard/ChangeBadge";
 import { filterCommodities } from "@/lib/commodity-filter";
 import { dashboardSearchSchema } from "@/lib/dashboard-search";
 import { commodities, getPriceForLocation, getTrendSeries } from "@/lib/market-data";
+import { getCommodityPriceForRegion } from "@/lib/region-prices";
 
 describe("market data", () => {
   it("calculates a rounded price for the selected location", () => {
-    expect(getPriceForLocation(15400, "Jakarta Selatan")).toBe(16000);
-    expect(getPriceForLocation(15400, "Bandung")).toBe(15100);
+    const beras = commodities[0];
+    if (!beras) throw new Error("Expected fixture commodity to exist");
+
+    expect(getPriceForLocation(beras, "nasional")).toBe(beras.price);
+    expect(getPriceForLocation(beras, "jakarta-selatan")).toBe(
+      getCommodityPriceForRegion(beras, "jakarta-selatan"),
+    );
     expect(getPriceForLocation(15400, "Unknown")).toBe(15400);
   });
 
@@ -17,7 +23,7 @@ describe("market data", () => {
     const commodity = commodities[1];
     if (!commodity) throw new Error("Expected fixture commodity to exist");
 
-    const location = "Makassar";
+    const location = "makassar";
     const ranges = [
       { range: "7 hari", expectedCount: 7 },
       { range: "30 hari", expectedCount: 9 },
@@ -29,7 +35,7 @@ describe("market data", () => {
       const trend = getTrendSeries(commodity, range, location);
 
       expect(trend).toHaveLength(expectedCount);
-      expect(trend.at(-1)?.price).toBe(getPriceForLocation(commodity.price, location));
+      expect(trend.at(-1)?.price).toBe(getCommodityPriceForRegion(commodity, location));
     });
   });
 });
@@ -82,14 +88,14 @@ describe("dashboard search validation", () => {
     expect(
       dashboardSearchSchema.parse({
         komoditas: "cabai-merah",
-        wilayah: "Bandung",
+        wilayah: "jawa-barat",
         rentang: "30 hari",
         filter: "Naik",
         q: "cabai",
       }),
     ).toEqual({
       komoditas: "cabai-merah",
-      wilayah: "Bandung",
+      wilayah: "jawa-barat",
       rentang: "30 hari",
       filter: "Naik",
       q: "cabai",
@@ -97,7 +103,7 @@ describe("dashboard search validation", () => {
     expect(
       dashboardSearchSchema.parse({
         komoditas: "tidak-ada",
-        wilayah: "Mars",
+        wilayah: "Jawa Barat",
       }),
     ).toEqual({
       komoditas: undefined,

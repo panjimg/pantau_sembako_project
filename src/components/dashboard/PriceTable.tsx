@@ -23,6 +23,7 @@ import {
   type PriceSort,
 } from "@/lib/commodity-filter";
 import { commodities, type Commodity } from "@/lib/market-data";
+import { getRegionName } from "@/lib/regions";
 import { useFavorites } from "@/hooks/use-favorites";
 
 export function PriceTable({
@@ -79,7 +80,7 @@ export function PriceTable({
               Daftar harga bahan pokok
             </h2>
             <Badge variant="outline" className="font-medium">
-              {location}
+              {getRegionName(location)}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">

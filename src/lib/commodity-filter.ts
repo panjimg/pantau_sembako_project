@@ -1,4 +1,5 @@
-import { getPriceForLocation, type Commodity } from "@/lib/market-data";
+import type { Commodity } from "@/lib/market-data";
+import { getCommodityPriceForRegion } from "@/lib/region-prices";
 
 export const priceFilters = ["Semua", "Naik", "Turun", "Stabil", "Favorit"] as const;
 
@@ -32,7 +33,7 @@ export function filterCommodities(items: Commodity[], options: FilterOptions) {
     favoriteIds = [],
     category = "Semua",
     sort = "Nama A–Z",
-    location = "Rata-rata Nasional",
+    location = "nasional",
   } = options;
   const normalizedSearch = search.trim().toLocaleLowerCase("id-ID");
 
@@ -53,11 +54,11 @@ export function filterCommodities(items: Commodity[], options: FilterOptions) {
       switch (sort) {
         case "Termurah":
           return (
-            getPriceForLocation(left.price, location) - getPriceForLocation(right.price, location)
+            getCommodityPriceForRegion(left, location) - getCommodityPriceForRegion(right, location)
           );
         case "Termahal":
           return (
-            getPriceForLocation(right.price, location) - getPriceForLocation(left.price, location)
+            getCommodityPriceForRegion(right, location) - getCommodityPriceForRegion(left, location)
           );
         case "Kenaikan terbesar":
           return right.dailyChange - left.dailyChange;

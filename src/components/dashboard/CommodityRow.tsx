@@ -2,7 +2,8 @@ import { Minus, Star, TrendingDown, TrendingUp } from "lucide-react";
 
 import { ChangeBadge } from "@/components/dashboard/ChangeBadge";
 import { formatPrice } from "@/lib/format";
-import { getPriceForLocation, type Commodity } from "@/lib/market-data";
+import type { Commodity } from "@/lib/market-data";
+import { getCommodityPriceForRegion } from "@/lib/region-prices";
 
 export function CommodityRow({
   commodity,
@@ -59,7 +60,7 @@ export function CommodityRow({
         </span>
         <span className="text-right sm:text-left">
           <span className="block text-sm font-bold tabular-nums">
-            {formatPrice(getPriceForLocation(commodity.price, location))}
+            {formatPrice(getCommodityPriceForRegion(commodity, location))}
           </span>
           <span className="mt-0.5 block text-xs text-muted-foreground sm:hidden">
             Harga hari ini
