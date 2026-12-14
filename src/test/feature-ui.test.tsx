@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
+import { CommoditySelector } from "@/components/dashboard/CommoditySelector";
 import { OnlineShopDialog } from "@/components/dashboard/OnlineShopDialog";
 import { RegionCombobox } from "@/components/dashboard/RegionCombobox";
 import { ThemeProvider } from "@/components/dashboard/ThemeProvider";
@@ -43,6 +44,40 @@ describe("region combobox", () => {
     });
     expect(within(dialog).getByText("Kota Bekasi")).toBeInTheDocument();
     expect(within(dialog).getByText("Seluruh Jawa Barat")).toBeInTheDocument();
+  });
+});
+
+describe("inline region picker", () => {
+  it("renders the picker inside the page instead of a portal", async () => {
+    render(
+      <RegionCombobox
+        selectedValues={["nasional"]}
+        onToggleValue={vi.fn()}
+        ariaLabel="Pilih wilayah untuk dibandingkan"
+        triggerLabel="Pilih wilayah (1/4)"
+        inline
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Pilih wilayah untuk dibandingkan" }));
+
+    expect(await screen.findByText("Jawa Barat")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lihat kabupaten/kota di Jawa Barat" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Kabupaten Bandung")).toBeInTheDocument();
+    });
+  });
+});
+
+describe("commodity selector", () => {
+  it("shows the active commodity next to the location action", () => {
+    render(<CommoditySelector value="beras-medium" onValueChange={vi.fn()} />);
+
+    const trigger = screen.getByRole("combobox", { name: "Pilih komoditas" });
+    expect(trigger).toHaveTextContent("Beras medium");
   });
 });
 

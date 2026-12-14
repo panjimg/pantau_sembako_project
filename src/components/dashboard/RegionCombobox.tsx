@@ -54,6 +54,8 @@ type RegionComboboxProps = {
   triggerLabel?: string | undefined;
   ariaLabel?: string | undefined;
   className?: string | undefined;
+  /** Tampilkan daftar langsung di dalam halaman (tanpa portal), cocok saat dipakai di dalam dialog. */
+  inline?: boolean | undefined;
 };
 
 const provinces = getProvinces();
@@ -103,6 +105,7 @@ export function RegionCombobox({
   triggerLabel,
   ariaLabel = "Pilih wilayah",
   className,
+  inline = false,
 }: RegionComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -176,6 +179,7 @@ export function RegionCombobox({
       role="combobox"
       aria-expanded={open}
       aria-label={ariaLabel}
+      onClick={inline ? () => handleOpenChange(!open) : undefined}
       className={cn(
         "justify-between gap-2 border-input bg-background font-medium shadow-none",
         className,
@@ -382,6 +386,19 @@ export function RegionCombobox({
       </CommandList>
     </Command>
   );
+
+  if (inline) {
+    return (
+      <div className="relative">
+        {triggerButton}
+        {open && (
+          <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[330px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-border bg-popover shadow-lg">
+            {listContent}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (isMobile) {
     return (

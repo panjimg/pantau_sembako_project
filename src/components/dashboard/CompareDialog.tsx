@@ -100,7 +100,7 @@ export function CompareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto [&>*]:min-w-0 sm:max-w-5xl">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="font-display text-xl">
@@ -131,6 +131,7 @@ export function CompareDialog({
               ariaLabel="Pilih wilayah untuk dibandingkan"
               triggerLabel={`Pilih wilayah (${comparisonLocations.length}/4)`}
               className="w-full sm:w-[250px]"
+              inline
             />
           </div>
 

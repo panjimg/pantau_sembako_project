@@ -109,6 +109,8 @@ function Index() {
         <DashboardIntro
           location={location}
           onLocationChange={handleLocationChange}
+          selectedCommodityId={selectedCommodity.id}
+          onCommodityChange={(value) => updateSearch("komoditas", value)}
           recentIds={recentIds}
           onUseMyLocation={() => void handleUseMyLocation()}
           isLocating={isLocating}
