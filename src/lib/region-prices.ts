@@ -3,6 +3,7 @@ import {
   getProvinceParent,
   getProvinces,
   getRegionOrDefault,
+  isRegency,
   type Region,
 } from "@/lib/regions";
 
@@ -153,7 +154,7 @@ export function getRegionCommodityFactor(regionId: string, commodityId: string):
 
   if (region.tipe === "nasional") {
     factor = 1;
-  } else if (region.tipe === "kota") {
+  } else if (isRegency(region)) {
     const parent = getProvinceParent(region);
     const parentFactor = getRegionCommodityFactor(parent.id, commodityId);
     const random = createSeededRandom(hashSeed(`kota:${region.id}:${commodityId}`));

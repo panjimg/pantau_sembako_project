@@ -1,11 +1,18 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronsUpDown, Clock, LocateFixed, MapPin } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  ChevronsUpDown,
+  Clock,
+  LocateFixed,
+  MapPin,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -23,8 +30,12 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
+  getProvinceParent,
   getRegionById,
   getRegionOrDefault,
+  getRegenciesForProvince,
+  getProvinces,
+  isRegency,
   pulauGroups,
   regions,
   type Region,
@@ -45,10 +56,40 @@ type RegionComboboxProps = {
   className?: string | undefined;
 };
 
-const regionsByPulau = pulauGroups.map((pulau) => ({
-  pulau,
-  items: regions.filter((region) => region.pulau === pulau),
-}));
+const provinces = getProvinces();
+const provincesByPulau = pulauGroups
+  .map((pulau) => ({
+    pulau,
+    items: provinces.filter((province) => province.pulau === pulau),
+  }))
+  .filter((group) => group.items.length > 0);
+
+const regencyCountByProvince = new Map(
+  provinces.map((province) => [province.id, getRegenciesForProvince(province.id).length]),
+);
+
+const searchTextByRegion = new Map(
+  regions.map((region) => {
+    const parent = region.provinsiId ? getRegionById(region.provinsiId) : undefined;
+    return [
+      region.id,
+      `${region.nama} ${region.pulau} ${parent?.nama ?? ""} ${region.tipe}`.toLocaleLowerCase(
+        "id-ID",
+      ),
+    ] as const;
+  }),
+);
+
+const searchResultLimit = 60;
+
+function RegionTypeBadge({ region }: { region: Region }) {
+  if (!isRegency(region)) return null;
+  return (
+    <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
+      {region.tipe === "kota" ? "Kota" : "Kab."}
+    </Badge>
+  );
+}
 
 export function RegionCombobox({
   value,
@@ -64,6 +105,8 @@ export function RegionCombobox({
   className,
 }: RegionComboboxProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [provinceId, setProvinceId] = useState<string | null>(null);
   const isMobile = useIsMobile();
   const isMulti = Array.isArray(selectedValues) && typeof onToggleValue === "function";
 
@@ -77,9 +120,25 @@ export function RegionCombobox({
     [recentIds],
   );
 
+  const activeProvince = provinceId ? getRegionById(provinceId) : undefined;
+  const activeRegencies = activeProvince ? getRegenciesForProvince(activeProvince.id) : [];
+
+  const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
+  const searchResults = useMemo(() => {
+    if (!normalizedQuery) return { items: [] as Region[], total: 0 };
+    const matches = regions.filter((region) =>
+      searchTextByRegion.get(region.id)?.includes(normalizedQuery),
+    );
+    return { items: matches.slice(0, searchResultLimit), total: matches.length };
+  }, [normalizedQuery]);
+
   function isRegionSelected(regionId: string) {
     if (isMulti) return selectedValues.includes(regionId);
     return value === regionId;
+  }
+
+  function isSelectionFull(regionId: string) {
+    return isMulti && !isRegionSelected(regionId) && (selectedValues?.length ?? 0) >= maxSelected;
   }
 
   function handleSelect(regionId: string) {
@@ -89,6 +148,19 @@ export function RegionCombobox({
     }
     onValueChange?.(regionId);
     setOpen(false);
+  }
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setQuery("");
+      setProvinceId(null);
+    }
+  }
+
+  function openProvince(regionId: string) {
+    setQuery("");
+    setProvinceId(regionId);
   }
 
   const displayLabel =
@@ -117,9 +189,60 @@ export function RegionCombobox({
     </Button>
   );
 
+  const regionItem = (
+    region: Region,
+    options?: { showParent?: boolean; showDrilldown?: boolean },
+  ) => {
+    const selected = isRegionSelected(region.id);
+    const disabled = isSelectionFull(region.id);
+    const parent = region.provinsiId ? getRegionById(region.provinsiId) : undefined;
+
+    return (
+      <CommandItem
+        key={region.id}
+        value={`region ${region.id}`}
+        disabled={disabled}
+        onSelect={() => handleSelect(region.id)}
+        className={isMobile ? "py-2.5" : undefined}
+      >
+        <Check
+          className={cn("size-4 shrink-0 text-primary", selected ? "opacity-100" : "opacity-0")}
+          aria-hidden="true"
+        />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{region.nama}</span>
+          {options?.showParent && parent && (
+            <span className="truncate text-[11px] text-muted-foreground">{parent.nama}</span>
+          )}
+        </span>
+        <RegionTypeBadge region={region} />
+        {options?.showDrilldown && (
+          <button
+            type="button"
+            aria-label={`Lihat kabupaten/kota di ${region.nama}`}
+            title={`Lihat kabupaten/kota di ${region.nama}`}
+            className="-mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              openProvince(region.id);
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </CommandItem>
+    );
+  };
+
   const listContent = (
-    <Command className="rounded-none sm:rounded-md">
-      <CommandInput placeholder="Cari provinsi atau kota..." />
+    <Command className="rounded-none sm:rounded-md" shouldFilter={false}>
+      <CommandInput
+        placeholder="Cari provinsi, kabupaten, atau kota..."
+        value={query}
+        onValueChange={setQuery}
+      />
       {onUseMyLocation && (
         <div className="border-b px-2 py-1.5">
           <Button
@@ -138,90 +261,138 @@ export function RegionCombobox({
           </Button>
         </div>
       )}
-      <CommandList className={isMobile ? "max-h-[58vh]" : "max-h-[320px]"}>
-        <CommandEmpty>Wilayah tidak ditemukan.</CommandEmpty>
-
-        {recentRegions.length > 0 && (
+      <CommandList className={isMobile ? "max-h-[58vh]" : "max-h-[340px]"}>
+        {normalizedQuery ? (
           <>
-            <CommandGroup heading="Terakhir dipilih">
-              {recentRegions.map((region) => {
-                const selected = isRegionSelected(region.id);
-                const disabled =
-                  isMulti && !selected && (selectedValues?.length ?? 0) >= maxSelected;
-                return (
-                  <CommandItem
-                    key={`recent-${region.id}`}
-                    value={`recent ${region.nama} ${region.pulau}`}
-                    disabled={disabled}
-                    onSelect={() => handleSelect(region.id)}
-                    className={isMobile ? "py-2.5" : undefined}
-                  >
-                    <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="flex-1 truncate">{region.nama}</span>
-                    {region.tipe === "kota" && (
-                      <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
-                        Kota
-                      </Badge>
-                    )}
-                    <Check
-                      className={cn(
-                        "size-4 shrink-0 text-primary",
-                        selected ? "opacity-100" : "opacity-0",
-                      )}
-                      aria-hidden="true"
-                    />
-                  </CommandItem>
-                );
-              })}
+            {searchResults.items.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                Wilayah tidak ditemukan.
+              </div>
+            ) : (
+              <CommandGroup heading={`Hasil pencarian (${searchResults.total})`}>
+                {searchResults.items.map((region) =>
+                  regionItem(region, {
+                    showParent: Boolean(region.provinsiId),
+                    showDrilldown: region.tipe === "provinsi",
+                  }),
+                )}
+              </CommandGroup>
+            )}
+            {searchResults.total > searchResults.items.length && (
+              <p className="px-3 py-2 text-[11px] leading-4 text-muted-foreground">
+                Menampilkan {searchResults.items.length} dari {searchResults.total} hasil. Persempit
+                kata pencarian untuk melihat wilayah lainnya.
+              </p>
+            )}
+          </>
+        ) : activeProvince ? (
+          <>
+            <div className="border-b px-2 py-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-xs font-medium"
+                onClick={() => setProvinceId(null)}
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+                Kembali ke daftar provinsi
+              </Button>
+            </div>
+            <CommandGroup heading={`Kabupaten/kota di ${activeProvince.nama}`}>
+              <CommandItem
+                value={`region ${activeProvince.id}`}
+                onSelect={() => handleSelect(activeProvince.id)}
+                className={isMobile ? "py-2.5" : undefined}
+              >
+                <Check
+                  className={cn(
+                    "size-4 shrink-0 text-primary",
+                    isRegionSelected(activeProvince.id) ? "opacity-100" : "opacity-0",
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="flex-1 truncate font-medium">Seluruh {activeProvince.nama}</span>
+                <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-normal">
+                  Provinsi
+                </Badge>
+              </CommandItem>
+              {activeRegencies.map((region) => regionItem(region))}
             </CommandGroup>
-            <CommandSeparator />
+          </>
+        ) : (
+          <>
+            <CommandGroup heading="Nasional">
+              {regionItem(getRegionOrDefault("nasional"))}
+            </CommandGroup>
+
+            {recentRegions.length > 0 && (
+              <>
+                <CommandSeparator />
+                <CommandGroup heading="Terakhir dipilih">
+                  {recentRegions.map((region) => {
+                    const selected = isRegionSelected(region.id);
+                    const parent = region.provinsiId ? getProvinceParent(region) : undefined;
+                    return (
+                      <CommandItem
+                        key={`recent-${region.id}`}
+                        value={`recent ${region.id}`}
+                        disabled={isSelectionFull(region.id)}
+                        onSelect={() => handleSelect(region.id)}
+                        className={isMobile ? "py-2.5" : undefined}
+                      >
+                        <Clock
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate">{region.nama}</span>
+                          {parent && parent.id !== region.id && (
+                            <span className="truncate text-[11px] text-muted-foreground">
+                              {parent.nama}
+                            </span>
+                          )}
+                        </span>
+                        <RegionTypeBadge region={region} />
+                        <Check
+                          className={cn(
+                            "size-4 shrink-0 text-primary",
+                            selected ? "opacity-100" : "opacity-0",
+                          )}
+                          aria-hidden="true"
+                        />
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              </>
+            )}
+
+            {provincesByPulau.map(({ pulau, items }) => (
+              <CommandGroup key={pulau} heading={pulau}>
+                {items.map((province) =>
+                  regionItem(province, {
+                    showDrilldown: (regencyCountByProvince.get(province.id) ?? 0) > 0,
+                  }),
+                )}
+              </CommandGroup>
+            ))}
           </>
         )}
-
-        {regionsByPulau.map(({ pulau, items }) => (
-          <CommandGroup key={pulau} heading={pulau}>
-            {items.map((region) => {
-              const selected = isRegionSelected(region.id);
-              const disabled = isMulti && !selected && (selectedValues?.length ?? 0) >= maxSelected;
-              return (
-                <CommandItem
-                  key={region.id}
-                  value={`${region.nama} ${region.pulau} ${region.id}`}
-                  disabled={disabled}
-                  onSelect={() => handleSelect(region.id)}
-                  className={isMobile ? "py-2.5" : undefined}
-                >
-                  <Check
-                    className={cn(
-                      "size-4 shrink-0 text-primary",
-                      selected ? "opacity-100" : "opacity-0",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="flex-1 truncate">{region.nama}</span>
-                  {region.tipe === "kota" && (
-                    <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
-                      Kota
-                    </Badge>
-                  )}
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-        ))}
       </CommandList>
     </Command>
   );
 
   if (isMobile) {
     return (
-      <Drawer open={open} onOpenChange={setOpen}>
+      <Drawer open={open} onOpenChange={handleOpenChange}>
         <DrawerTrigger asChild>{triggerButton}</DrawerTrigger>
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="pb-2 text-left">
             <DrawerTitle className="text-base">Pilih wilayah</DrawerTitle>
             <DrawerDescription className="text-xs">
-              Cari dari 38 provinsi, rata-rata nasional, dan kota besar.
+              Cari dari {provinces.length} provinsi dan {regions.filter(isRegency).length}{" "}
+              kabupaten/kota.
             </DrawerDescription>
           </DrawerHeader>
           <div className="pb-4">{listContent}</div>
@@ -231,9 +402,9 @@ export function RegionCombobox({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-      <PopoverContent className="w-[310px] p-0" align="start">
+      <PopoverContent className="w-[330px] p-0" align="start">
         {listContent}
       </PopoverContent>
     </Popover>

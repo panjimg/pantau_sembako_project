@@ -10,7 +10,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { ThemeSelector } from "@/components/dashboard/ThemeSelector";
+import { ThemeToggle } from "@/components/dashboard/ThemeToggle";
 
 export function MobileNav() {
   return (
@@ -58,7 +58,7 @@ export function MobileNav() {
           </SheetClose>
         </nav>
         <div className="mt-8">
-          <ThemeSelector className="w-full" />
+          <ThemeToggle />
         </div>
       </SheetContent>
     </Sheet>

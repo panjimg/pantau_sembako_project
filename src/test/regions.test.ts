@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { dashboardSearchSchema } from "@/lib/dashboard-search";
 import { commodities } from "@/lib/market-data";
 import { getCheapestAndPriciestProvinces, getCommodityPriceForRegion } from "@/lib/region-prices";
-import { findNearestProvince, getProvinces, getRegionById, regions } from "@/lib/regions";
+import {
+  findNearestProvince,
+  getProvinces,
+  getRegionById,
+  getRegenciesForProvince,
+  isRegency,
+  regions,
+} from "@/lib/regions";
 
 describe("regions dataset", () => {
   it("contains exactly 38 provinces and unique region IDs", () => {
@@ -14,11 +21,21 @@ describe("regions dataset", () => {
     expect(new Set(ids).size).toBe(regions.length);
 
     for (const region of regions) {
-      if (region.tipe === "kota") {
+      if (isRegency(region)) {
         expect(region.provinsiId).toBeTruthy();
         expect(getRegionById(region.provinsiId ?? "")?.tipe).toBe("provinsi");
       }
     }
+  });
+
+  it("lists kabupaten/kota for every province", () => {
+    for (const province of getProvinces()) {
+      expect(getRegenciesForProvince(province.id).length).toBeGreaterThan(0);
+    }
+
+    expect(getRegenciesForProvince("jawa-barat").map((region) => region.nama)).toEqual(
+      expect.arrayContaining(["Kabupaten Bandung", "Kota Bekasi"]),
+    );
   });
 
   it("matches coordinates to the nearest province", () => {
