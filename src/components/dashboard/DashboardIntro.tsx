@@ -1,5 +1,6 @@
 import { ArrowRight, LocateFixed } from "lucide-react";
 
+import { CommoditySelector } from "@/components/dashboard/CommoditySelector";
 import { RegionCombobox } from "@/components/dashboard/RegionCombobox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,8 @@ import { Button } from "@/components/ui/button";
 export function DashboardIntro({
   location,
   onLocationChange,
+  selectedCommodityId,
+  onCommodityChange,
   recentIds = [],
   onUseMyLocation,
   isLocating = false,
@@ -14,6 +17,8 @@ export function DashboardIntro({
 }: {
   location: string;
   onLocationChange: (location: string) => void;
+  selectedCommodityId: string;
+  onCommodityChange: (commodityId: string) => void;
   recentIds?: string[] | undefined;
   onUseMyLocation?: (() => void) | undefined;
   isLocating?: boolean | undefined;
@@ -76,9 +81,19 @@ export function DashboardIntro({
             </Button>
           )}
         </div>
+        <CommoditySelector
+          value={selectedCommodityId}
+          onValueChange={onCommodityChange}
+          className="w-full bg-card"
+        />
       </div>
 
       <div className="hidden items-center gap-3 sm:flex">
+        <CommoditySelector
+          value={selectedCommodityId}
+          onValueChange={onCommodityChange}
+          className="w-[205px]"
+        />
         {onUseMyLocation && (
           <Button
             type="button"

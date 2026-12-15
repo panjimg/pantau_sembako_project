@@ -2,7 +2,7 @@ import { BarChart3, Sprout } from "lucide-react";
 
 import { MobileNav } from "@/components/dashboard/MobileNav";
 import { RegionCombobox } from "@/components/dashboard/RegionCombobox";
-import { ThemeSelector } from "@/components/dashboard/ThemeSelector";
+import { ThemeToggle } from "@/components/dashboard/ThemeToggle";
 import { Button } from "@/components/ui/button";
 
 type HeaderProps = {
@@ -60,7 +60,7 @@ export function Header({
         <div className="flex items-center gap-2">
           <MobileNav />
           <div className="hidden items-center gap-2 sm:flex">
-            <ThemeSelector compact />
+            <ThemeToggle />
             <RegionCombobox
               value={location}
               onValueChange={onLocationChange}
