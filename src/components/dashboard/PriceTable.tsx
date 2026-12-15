@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { Search } from "lucide-react";
 
 import { CommodityRow } from "@/components/dashboard/CommodityRow";
-import { OnlineShopDialog } from "@/components/dashboard/OnlineShopDialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -191,7 +190,6 @@ export function PriceTable({
         <p className="text-xs leading-5 text-muted-foreground">
           Angka pada halaman ini adalah data contoh untuk pratinjau desain.
         </p>
-        <OnlineShopDialog commodity={selectedCommodity} />
       </div>
     </section>
   );

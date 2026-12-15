@@ -9,6 +9,21 @@ import {
 const factorCache = new Map<string, number>();
 const priceCache = new Map<string, number>();
 
+/** Harga ilustratif eceran (rupiah per kg/liter), bukan data resmi atau live. */
+export const cityDummyPrices: Record<string, Partial<Record<string, number>>> = {
+  "jakarta-selatan": { "beras-premium": 16000, "beras-medium": 14000, "minyak-curah": 18000, "minyak-kemasan": 20000, "gula-pasir": 18500, "telur-ayam": 30000, "daging-ayam": 39000, "daging-sapi": 145000, "cabai-merah": 48000, "cabai-rawit": 52000, "bawang-merah": 42000, "bawang-putih": 40000, kedelai: 15000, "tepung-terigu": 13000 },
+  bandung: { "beras-premium": 15500, "beras-medium": 13400, "minyak-curah": 17500, "minyak-kemasan": 19500, "gula-pasir": 18000, "telur-ayam": 29000, "daging-ayam": 37000, "daging-sapi": 140000, "cabai-merah": 40000, "cabai-rawit": 45000, "bawang-merah": 38000, "bawang-putih": 37000, kedelai: 14800, "tepung-terigu": 12700 },
+  surabaya: { "beras-premium": 15400, "beras-medium": 13300, "minyak-curah": 17400, "minyak-kemasan": 19400, "gula-pasir": 17900, "telur-ayam": 28500, "daging-ayam": 36500, "daging-sapi": 138000, "cabai-merah": 42000, "cabai-rawit": 47000, "bawang-merah": 36000, "bawang-putih": 36500, kedelai: 14600, "tepung-terigu": 12600 },
+  semarang: { "beras-premium": 15000, "beras-medium": 12900, "minyak-curah": 17200, "minyak-kemasan": 19200, "gula-pasir": 17700, "telur-ayam": 28000, "daging-ayam": 35500, "daging-sapi": 136000, "cabai-merah": 39000, "cabai-rawit": 43000, "bawang-merah": 34000, "bawang-putih": 36000, kedelai: 14500, "tepung-terigu": 12400 },
+  medan: { "beras-premium": 15800, "beras-medium": 13700, "minyak-curah": 17600, "minyak-kemasan": 19700, "gula-pasir": 18300, "telur-ayam": 29500, "daging-ayam": 38000, "daging-sapi": 142000, "cabai-merah": 44000, "cabai-rawit": 48000, "bawang-merah": 39000, "bawang-putih": 38000, kedelai: 14900, "tepung-terigu": 12900 },
+  makassar: { "beras-premium": 16000, "beras-medium": 13800, "minyak-curah": 18000, "minyak-kemasan": 20000, "gula-pasir": 18500, "telur-ayam": 30000, "daging-ayam": 39000, "daging-sapi": 145000, "cabai-merah": 45000, "cabai-rawit": 50000, "bawang-merah": 38000, "bawang-putih": 39000, kedelai: 15200, "tepung-terigu": 13200 },
+  denpasar: { "beras-premium": 16200, "beras-medium": 14000, "minyak-curah": 18200, "minyak-kemasan": 20200, "gula-pasir": 18700, "telur-ayam": 30500, "daging-ayam": 39500, "daging-sapi": 148000, "cabai-merah": 46000, "cabai-rawit": 51000, "bawang-merah": 40000, "bawang-putih": 40500, kedelai: 15300, "tepung-terigu": 13300 },
+  balikpapan: { "beras-premium": 16500, "beras-medium": 14300, "minyak-curah": 18500, "minyak-kemasan": 20500, "gula-pasir": 19000, "telur-ayam": 31500, "daging-ayam": 41000, "daging-sapi": 150000, "cabai-merah": 49000, "cabai-rawit": 54000, "bawang-merah": 43000, "bawang-putih": 42000, kedelai: 15700, "tepung-terigu": 13600 },
+  palembang: { "beras-premium": 15600, "beras-medium": 13500, "minyak-curah": 17400, "minyak-kemasan": 19500, "gula-pasir": 18100, "telur-ayam": 29000, "daging-ayam": 37000, "daging-sapi": 140000, "cabai-merah": 42000, "cabai-rawit": 46000, "bawang-merah": 37000, "bawang-putih": 37500, kedelai: 14800, "tepung-terigu": 12800 },
+  jayapura: { "beras-premium": 20000, "beras-medium": 18000, "minyak-curah": 22000, "minyak-kemasan": 24500, "gula-pasir": 22000, "telur-ayam": 38000, "daging-ayam": 48000, "daging-sapi": 175000, "cabai-merah": 65000, "cabai-rawit": 70000, "bawang-merah": 55000, "bawang-putih": 52000, kedelai: 18000, "tepung-terigu": 15500 },
+  "kota-bekasi": { "beras-premium": 15800, "beras-medium": 13700, "minyak-curah": 17800, "minyak-kemasan": 19800, "gula-pasir": 18300, "telur-ayam": 29500, "daging-ayam": 38000, "daging-sapi": 142000, "cabai-merah": 44000, "cabai-rawit": 48000, "bawang-merah": 40000, "bawang-putih": 39000, kedelai: 15000, "tepung-terigu": 12900 },
+};
+
 const islandBaseFactors: Record<string, number> = {
   Nasional: 1,
   Sumatera: 1.01,
@@ -171,6 +186,12 @@ export function getCommodityPriceForRegion(commodity: Commodity, regionId: strin
   const cacheKey = `${regionId}:${commodity.id}`;
   const cached = priceCache.get(cacheKey);
   if (cached !== undefined) return cached;
+
+  const cityPrice = cityDummyPrices[regionId]?.[commodity.id];
+  if (cityPrice !== undefined) {
+    priceCache.set(cacheKey, cityPrice);
+    return cityPrice;
+  }
 
   const price =
     Math.round((commodity.price * getRegionCommodityFactor(regionId, commodity.id)) / 100) * 100;

@@ -95,6 +95,16 @@ export const regions: Region[] = [
   { id: "balikpapan", nama: "Balikpapan", tipe: "kota", pulau: "Kalimantan", provinsiId: "kalimantan-timur", lat: -1.24, lng: 116.85 },
   { id: "palembang", nama: "Palembang", tipe: "kota", pulau: "Sumatera", provinsiId: "sumatera-selatan", lat: -2.99, lng: 104.76 },
   { id: "jayapura", nama: "Jayapura", tipe: "kota", pulau: "Papua", provinsiId: "papua", lat: -2.53, lng: 140.72 },
+  { id: "kota-bekasi", nama: "Kota Bekasi", tipe: "kota", pulau: "Jawa", provinsiId: "jawa-barat", lat: -6.24, lng: 106.99 },
+  { id: "kota-depok", nama: "Kota Depok", tipe: "kota", pulau: "Jawa", provinsiId: "jawa-barat", lat: -6.40, lng: 106.82 },
+  { id: "kota-bogor", nama: "Kota Bogor", tipe: "kota", pulau: "Jawa", provinsiId: "jawa-barat", lat: -6.60, lng: 106.80 },
+  { id: "kota-tangerang", nama: "Kota Tangerang", tipe: "kota", pulau: "Jawa", provinsiId: "banten", lat: -6.17, lng: 106.63 },
+  { id: "kota-surakarta", nama: "Kota Surakarta", tipe: "kota", pulau: "Jawa", provinsiId: "jawa-tengah", lat: -7.57, lng: 110.82 },
+  { id: "kota-malang", nama: "Kota Malang", tipe: "kota", pulau: "Jawa", provinsiId: "jawa-timur", lat: -7.98, lng: 112.63 },
+  { id: "kota-batam", nama: "Kota Batam", tipe: "kota", pulau: "Sumatera", provinsiId: "kepulauan-riau", lat: 1.13, lng: 104.05 },
+  { id: "kota-pekanbaru", nama: "Kota Pekanbaru", tipe: "kota", pulau: "Sumatera", provinsiId: "riau", lat: 0.51, lng: 101.45 },
+  { id: "kota-banjarmasin", nama: "Kota Banjarmasin", tipe: "kota", pulau: "Kalimantan", provinsiId: "kalimantan-selatan", lat: -3.32, lng: 114.59 },
+  { id: "kota-manado", nama: "Kota Manado", tipe: "kota", pulau: "Sulawesi", provinsiId: "sulawesi-utara", lat: 1.47, lng: 124.84 },
 ];
 
 const regionById = new Map(regions.map((region) => [region.id, region]));

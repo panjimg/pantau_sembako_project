@@ -1,6 +1,7 @@
 import { Minus, Star, TrendingDown, TrendingUp } from "lucide-react";
 
 import { ChangeBadge } from "@/components/dashboard/ChangeBadge";
+import { OnlineShopDialog } from "@/components/dashboard/OnlineShopDialog";
 import { formatPrice } from "@/lib/format";
 import type { Commodity } from "@/lib/market-data";
 import { getCommodityPriceForRegion } from "@/lib/region-prices";
@@ -71,22 +72,25 @@ export function CommodityRow({
           <ChangeBadge value={commodity.dailyChange} />
         </span>
       </button>
-      <button
-        type="button"
-        className="inline-flex size-10 self-center items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={
-          isFavorite
-            ? `Hapus ${commodity.name} dari favorit`
-            : `Tambahkan ${commodity.name} ke favorit`
-        }
-        aria-pressed={isFavorite}
-        onClick={onToggleFavorite}
-      >
-        <Star
-          aria-hidden="true"
-          className={`size-4 ${isFavorite ? "fill-current text-primary" : ""}`}
-        />
-      </button>
+      <div className="flex items-center gap-1 pr-2">
+        <OnlineShopDialog commodity={commodity} location={location} />
+        <button
+          type="button"
+          className="inline-flex size-10 shrink-0 self-center items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={
+            isFavorite
+              ? `Hapus ${commodity.name} dari favorit`
+              : `Tambahkan ${commodity.name} ke favorit`
+          }
+          aria-pressed={isFavorite}
+          onClick={onToggleFavorite}
+        >
+          <Star
+            aria-hidden="true"
+            className={`size-4 ${isFavorite ? "fill-current text-primary" : ""}`}
+          />
+        </button>
+      </div>
     </div>
   );
 }

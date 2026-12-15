@@ -10,6 +10,7 @@ import {
   type RegionPriceRank,
 } from "@/lib/region-prices";
 import { cn } from "@/lib/utils";
+import { indonesiaProvincePaths } from "@/lib/indonesia-map";
 
 function getRelativePriceTone(diffPercent: number) {
   if (diffPercent <= -5) {
@@ -38,13 +39,6 @@ function getRelativePriceTone(diffPercent: number) {
     label: "Jauh lebih mahal",
     badgeClass: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
   };
-}
-
-function projectToSvg(lat: number, lng: number) {
-  // Indonesia bounding box: lng 94.5..141.5, lat 6.2..-11.2
-  const x = ((lng - 94.5) / (141.5 - 94.5)) * 740 + 30;
-  const y = ((6.2 - lat) / (6.2 - -11.2)) * 240 + 25;
-  return { x, y };
 }
 
 function RankList({
@@ -226,8 +220,8 @@ export function ProvinceRankings({
             </text>
 
             {allProvinces.map((entry) => {
-              if (entry.region.lat === undefined || entry.region.lng === undefined) return null;
-              const { x, y } = projectToSvg(entry.region.lat, entry.region.lng);
+              const path = indonesiaProvincePaths[entry.region.id];
+              if (!path) return null;
               const tone = getRelativePriceTone(entry.differenceFromNational);
               const isSelected = selectedLocation === entry.region.id;
               const isHovered = hoveredId === entry.region.id;
@@ -235,7 +229,7 @@ export function ProvinceRankings({
               return (
                 <g
                   key={entry.region.id}
-                  className="cursor-pointer"
+                  className="cursor-pointer transition-opacity"
                   onMouseEnter={() => setHoveredId(entry.region.id)}
                   onMouseLeave={() => setHoveredId(null)}
                   onClick={() => onSelectRegion(entry.region.id)}
@@ -248,14 +242,13 @@ export function ProvinceRankings({
                     })}
                     %)
                   </title>
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={isSelected || isHovered ? 9.5 : 7}
+                  <path
+                    d={path}
                     fill={tone.fill}
                     fillOpacity={isSelected || isHovered ? 1 : 0.85}
                     stroke={isSelected ? "var(--foreground)" : "var(--background)"}
-                    strokeWidth={isSelected ? 2.5 : 1.5}
+                    strokeWidth={isSelected ? 2 : isHovered ? 1.6 : 0.8}
+                    strokeLinejoin="round"
                   />
                 </g>
               );

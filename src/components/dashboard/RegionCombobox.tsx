@@ -119,7 +119,7 @@ export function RegionCombobox({
 
   const listContent = (
     <Command className="rounded-none sm:rounded-md">
-      <CommandInput placeholder="Cari provinsi atau kota..." />
+      <CommandInput autoFocus placeholder="Cari provinsi atau kota..." />
       {onUseMyLocation && (
         <div className="border-b px-2 py-1.5">
           <Button
@@ -231,9 +231,9 @@ export function RegionCombobox({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={false}>
       <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-      <PopoverContent className="w-[310px] p-0" align="start">
+      <PopoverContent className="pointer-events-auto w-[310px] p-0" align="start" portal={false}>
         {listContent}
       </PopoverContent>
     </Popover>
